@@ -1327,7 +1327,7 @@
                   $keterangan = 'gagal';
                   Bot::sendMessage($gagal, $options);
 
-                  $set = belivoucher($id, $usernamepelanggan, '0', '0', $usernamereal, $passwordreal, $profile, $keterangan);
+                  $set = belivoucher($id, $usernamepelanggan, '0', '0', $usernamereal, $passwordreal, $profile, $keterangan, $prefix);
                } elseif (!empty($errorprint)) {
 
                  //remove User jika terjadi error
@@ -1346,7 +1346,7 @@
                   $keterangan = 'gagalprint';
                   Bot::sendMessage($gagalprint, $options);
 
-                  $set = belivoucher($id, $usernamepelanggan, '0', '0', $usernamereal, $passwordreal, $profile, $keterangan);
+                  $set = belivoucher($id, $usernamepelanggan, '0', '0', $usernamereal, $passwordreal, $profile, $keterangan, $prefix);
                } else if (!empty($succes)) {
                	
                   $Success  = mkHeader('Pembelian Berhasil', '✅');
@@ -1360,7 +1360,7 @@
                      $saldoawal   = lihatsaldo($id);
                      $keterangan  = 'Success';
                      $markupakhir = minus($princevoc, $markup);
-                     $set         = belivoucher($id, $usernamepelanggan, $markupakhir, $markup, $usernamereal, $passwordreal, $profile, $keterangan);
+                     $set         = belivoucher($id, $usernamepelanggan, $markupakhir, $markup, $usernamereal, $passwordreal, $profile, $keterangan, $prefix);
                      $angka       = lihatsaldo($id);
                      $options     = [
                         'chat_id' => $chatidtele,

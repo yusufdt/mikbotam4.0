@@ -362,7 +362,7 @@ function topdown($id, $jumlah) {
 
 	return 	$maketable;
 }
-function belivoucher($id, $usernamepelanggan, $princevoc,$markup, $username, $password, $uptime, $keterangan) {
+function belivoucher($id, $usernamepelanggan, $princevoc,$markup, $username, $password, $uptime, $keterangan, $prefixvoucher = '') {
 	global $mikbotamdata, $prefix;
 	$data = $mikbotamdata->get('re_settings', [
 		'saldo',
@@ -381,7 +381,7 @@ function belivoucher($id, $usernamepelanggan, $princevoc,$markup, $username, $pa
 			'saldo_akhir'       => $saldoawal - $princevoc,
 			'beli_voucher'      => $princevoc,
 			'markup_voucher'    => $markup,
-			'prefix'            => $prefix,
+			'prefix'            => ($prefixvoucher !== '') ? $prefixvoucher : $prefix,
 			'username_voucher'  => $username,
 			'password_voucher'  => $password,
 			'exp_voucher'       => $uptime,
