@@ -18,6 +18,15 @@
 		include '../Api/routeros_api.class.php';
 		$datavoucher = sethistory($id);
 		$TotalReg    = is_array($datavoucher) ? count($datavoucher) : 0;
+
+		// Daftar semua bulan yang memiliki riwayat (tidak hanya 30 hari terakhir).
+		$namaBulanIndo = [1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+			'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+		$bulanRiwayat = [];
+		foreach (gethistorymonths() as $kunciBulan) {
+			$bagian = explode('-', $kunciBulan);
+			$bulanRiwayat[$kunciBulan] = $namaBulanIndo[(int)$bagian[1]] . ' ' . $bagian[0];
+		}
 		date_default_timezone_set('Asia/Jakarta');
 		$API = new routeros_api();
 
@@ -116,9 +125,21 @@ $(document).ready(function () {
   <div class="row row-sm">
     <div class="col-lg-8">
       <div class="card">
-        <div class="card-header d-flex align-items-center justify-content-between">
+        <div class="card-header d-flex align-items-center justify-content-between flex-wrap" style="gap:8px;">
           <span><i class="fa fa-history mr-2"></i> Riwayat Transaksi Terakhir</span>
-          <span class="badge badge-primary"><?=(int)$TotalReg;?> transaksi</span>
+          <div class="d-flex align-items-center" style="gap:6px;">
+            <span id="mkRiwayatCount" class="badge badge-primary"><?=(int)$TotalReg;?> transaksi</span>
+            <?php if (!empty($bulanRiwayat)) { ?>
+            <select id="mkBulanRiwayat" class="form-control form-control-sm" style="width:auto;min-width:140px;font-size:12px;">
+              <?php foreach ($bulanRiwayat as $kunci => $label) { ?>
+              <option value="<?=htmlspecialchars($kunci, ENT_QUOTES, 'UTF-8');?>"><?=htmlspecialchars($label, ENT_QUOTES, 'UTF-8');?></option>
+              <?php } ?>
+            </select>
+            <button type="button" id="mkHapusBulan" class="btn btn-danger btn-sm" title="Hapus semua transaksi pada bulan terpilih">
+              <i class="fa fa-trash mr-1"></i> Hapus bulan
+            </button>
+            <?php } ?>
+          </div>
         </div>
         <div class="card-body">
           <div class="table-wrapper">
@@ -132,12 +153,13 @@ $(document).ready(function () {
                   <th>Jumlah</th>
                   <th>Tanggal &amp; Waktu</th>
                   <th>Saldo Akhir</th>
+                  <th>Aksi</th>
                 </tr>
               </thead>
               <tbody>
                 <?php
                 if ($TotalReg === 0) {
-                    echo '<tr><td colspan="7" class="text-center tx-muted">Belum ada transaksi.</td></tr>';
+                    echo '<tr><td colspan="8" class="text-center tx-muted">Belum ada transaksi.</td></tr>';
                 }
                 for ($i = 0; $i < $TotalReg; $i++) {
                     $datas            = $datavoucher[$i];
@@ -171,6 +193,10 @@ $(document).ready(function () {
                     echo '<td>' . rupiah($beli_voucher) . '</td>';
                     echo '<td>' . htmlspecialchars($Tanggal . ' & ' . $Waktu, ENT_QUOTES, 'UTF-8') . '</td>';
                     echo '<td>' . rupiah($saldo_akhir) . '</td>';
+                    echo '<td><button type="button" class="btn btn-danger btn-sm mk-hapus-riwayat" '
+                        . 'data-no="' . (int)$datas['No'] . '" '
+                        . 'data-ket="' . htmlspecialchars($datas['keterangan'] . ' · ' . $prefix . $username_voucher, ENT_QUOTES, 'UTF-8') . '" '
+                        . 'title="Hapus transaksi ini"><i class="fa fa-trash"></i></button></td>';
                     echo '</tr>';
                 }
                 ?>
@@ -230,3 +256,5 @@ $(document).ready(function () {
     </div>
   </div>
 </div>
+
+<script src="../js/mikbotam-history.js"></script>

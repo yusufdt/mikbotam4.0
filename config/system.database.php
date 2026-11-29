@@ -510,6 +510,60 @@ function clearhistoriuser($id) {
 	return $deletoperating;
 }
 
+/* Hapus satu baris riwayat transaksi. Hanya tabel histori yang tersentuh. */
+function deletehistoryrow($no) {
+	global $mikbotamdata;
+
+	$no = (int)$no;
+	if ($no <= 0) {
+		return 0;
+	}
+
+	return $mikbotamdata->delete('re_operating', [
+		'No' => $no
+	]);
+}
+
+/* Daftar bulan yang memiliki riwayat transaksi (untuk hapus massal). */
+function gethistorymonths() {
+	global $mikbotamdata;
+
+	$rows = $mikbotamdata->query(
+		"SELECT DATE_FORMAT(`Tanggal`, '%Y-%m') AS `bulan`
+		 FROM `re_operating`
+		 WHERE `Tanggal` IS NOT NULL AND `Tanggal` <> ''
+		 GROUP BY `bulan`
+		 ORDER BY `bulan` DESC"
+	)->fetchAll(PDO::FETCH_ASSOC);
+
+	$hasil = [];
+	foreach ((array)$rows as $row) {
+		if (preg_match('/^(\d{4})-(\d{2})$/', $row['bulan'])) {
+			$hasil[] = $row['bulan'];
+		}
+	}
+
+	return $hasil;
+}
+
+/* Hapus seluruh riwayat transaksi pada satu bulan/tahun tertentu. */
+function deletehistorymonth($month, $year) {
+	global $mikbotamdata;
+
+	$month = (int)$month;
+	$year  = (int)$year;
+	if ($month < 1 || $month > 12 || $year < 2000 || $year > 2100) {
+		return 0;
+	}
+
+	$start = sprintf('%04d-%02d-01', $year, $month);
+	$end   = sprintf('%04d-%02d-%02d', $year, $month, date('t', strtotime($start)));
+
+	return $mikbotamdata->delete('re_operating', [
+		'Tanggal[<>]' => [$start, $end]
+	]);
+}
+
 function resetvouchernya($id) {
 	global $mikbotamdata;
 
