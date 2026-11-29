@@ -158,9 +158,8 @@ $(document).ready(function () {
               </thead>
               <tbody>
                 <?php
-                if ($TotalReg === 0) {
-                    echo '<tr><td colspan="8" class="text-center tx-muted">Belum ada transaksi.</td></tr>';
-                }
+                // Jangan isi tbody dengan <td colspan>: DataTables akan error saat
+                // jumlah sel tidak sama dengan jumlah kolom header.
                 for ($i = 0; $i < $TotalReg; $i++) {
                     $datas            = $datavoucher[$i];
                     $nama_seller      = $datas['nama_seller'];
@@ -202,6 +201,12 @@ $(document).ready(function () {
                 ?>
               </tbody>
             </table>
+            <?php if ($TotalReg === 0) { ?>
+            <div class="mk-empty-state" style="padding:28px 12px;text-align:center;color:var(--mk-muted);">
+              <i class="fa fa-inbox" style="font-size:22px;display:block;margin-bottom:8px;"></i>
+              Belum ada transaksi.
+            </div>
+            <?php } ?>
           </div>
         </div>
       </div>

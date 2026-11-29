@@ -3,6 +3,12 @@
   'use strict';
   if (!$) return;
 
+  /* DataTables dipakai di halaman ini. Saat tbody kosong, pesan bawaan
+     diganti agar tidak dobled dengan empty state milik panel. */
+  if ($.fn.dataTable && $.fn.dataTable.defaults) {
+    $.extend(true, $.fn.dataTable.defaults, { language: { emptyTable: '' } });
+  }
+
   $(function () {
     var $table = $('#userhistory');
     var $count = $('#mkRiwayatCount');
