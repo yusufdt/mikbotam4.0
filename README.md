@@ -87,8 +87,9 @@ mikbotam/
 ├── admin/index.php           → dashboard admin
 ├── config/
 │   ├── system.config.php     → koneksi database (WAJIB diedit)
-│   ├── DB Mikbotam 4.0 MOD by DT NETWORK.sql → dump database
-│   └── Newdatabase.sql       → dump alternatif
+│   ├── mikbotam-4.0-fresh-install.sql → ★ gunakan ini untuk instalasi baru
+│   ├── DB Mikbotam 4.0 MOD by DT NETWORK.sql → dump versi sebelumnya (arsip)
+│   └── Newdatabase.sql       → dump alternatif lama
 ├── css/mikbotam-dark.css     → tema dark + light
 ├── js/mikbotam-theme.js      → penyimpan preferensi tema
 ├── js/mikbotam-connection.js → tes koneksi router
@@ -115,14 +116,20 @@ FLUSH PRIVILEGES;
 EXIT;
 ```
 
-Import dump:
+Import **file instalasi bersih** (disarankan):
 
 ```bash
 cd /var/www/html/mikbotam
-mysql -u mikbotam -p mikbotam < "config/DB Mikbotam 4.0 MOD by DT NETWORK.sql"
+mysql -u mikbotam -p mikbotam < config/mikbotam-4.0-fresh-install.sql
 ```
 
-> Alternatif: `mysql -u mikbotam -p mikbotam < config/Newdatabase.sql`.
+File ini berisi:
+- 11 tabel dengan skema terbaru (`re_operating.prefix`, `st_mikbotam.prefix`, `st_mikbotam.Nama_bot`).
+- Satu akun admin `admin` / `admin` dengan label versi `4.0 MOD by DT NETWORK`.
+- **Tanpa** data voucher, reseller, transaksi, maupun bot lama.
+
+> Alternatif (dump lama): `mysql -u mikbotam -p mikbotam < "config/DB Mikbotam 4.0 MOD by DT NETWORK.sql"`
+> atau `mysql -u mikbotam -p mikbotam < config/Newdatabase.sql`.
 > Nama database di dalam dump hanya komentar; tidak ada perintah `CREATE DATABASE`,
 > jadi aman diimport ke database dengan nama apa pun.
 
