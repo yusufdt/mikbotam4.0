@@ -24,6 +24,36 @@
    require_once '../config/system.byte.php';
    require_once '../Api/routeros_api.class.php';
 
+   /* ------------------------------------------------------------------
+    * Format pesan Telegram yang konsisten.
+    * Hanya menyusun teks; tidak mengubah logika transaksi/callback.
+    * ------------------------------------------------------------------ */
+   if (!function_exists('mkEsc')) {
+      function mkEsc($nilai) {
+         return htmlspecialchars((string)$nilai, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+      }
+   }
+   if (!function_exists('mkHeader')) {
+      function mkHeader($judul, $ikon = '📡') {
+         return $ikon . ' <b>' . mkEsc($judul) . '</b>' . "\n"
+              . '<code>━━━━━━━━━━━━━━━━━━━━</code>' . "\n";
+      }
+   }
+   if (!function_exists('mkRow')) {
+      function mkRow($label, $nilai, $mono = true) {
+         $isi = $mono ? '<code>' . mkEsc($nilai) . '</code>' : mkEsc($nilai);
+         return '▸ <b>' . mkEsc($label) . '</b> : ' . $isi . "\n";
+      }
+   }
+   if (!function_exists('mkFooter')) {
+      function mkFooter($catatan = '') {
+         $teks = '<code>━━━━━━━━━━━━━━━━━━━━</code>' . "\n";
+         if ($catatan !== '') $teks .= '💡 ' . mkEsc($catatan) . "\n";
+         $teks .= '📜 <code>/menu</code>  •  💰 <code>/ceksaldo</code>  •  ⬆️ <code>/deposit</code>' . "\n";
+         return $teks;
+      }
+   }
+
    //Any commands akan di cegah dengan ini jika  perlu silahakan dihapus /* dan  */
 
    /*
@@ -44,13 +74,13 @@
 
          $text = "";
          //Ubah text dibawah ini untuk user yang belum terdaftar
-        $text = "Selamat datang di Layanan \n";
-        $text .= "<b>$namabot</b> \n\n";
-        $text .= "<b>$namabot</b> berfungsi untuk\n";
-        $text .= "Pembelian Voucher WiFi/Hotspot \n";
-        $text .= "Dengan Sistem Otomatis 24 Jam.\n\n";
-        $text .= "Klik (/menu) untuk melihat Menu Layanan.\n";
-        $text .= "Klik (/daftar) untuk Pendaftaran pengguna baru.\n";
+        $text  = "👋 <b>Selamat datang!</b>\n";
+        $text .= '<code>━━━━━━━━━━━━━━━━━━━━</code>' . "\n";
+        $text .= 'Layanan <b>' . mkEsc($namabot) . "</b>\n";
+        $text .= "Pembelian voucher WiFi/Hotspot otomatis 24 jam.\n\n";
+        $text .= "▸ <code>/daftar</code> — Daftar akun baru\n";
+        $text .= "▸ <code>/menu</code> — Lihat paket & harga\n";
+        $text .= mkFooter('Belum punya akun? Ketik /daftar terlebih dahulu.');
          $options = [
             'parse_mode' => 'html'
          ];
@@ -59,12 +89,13 @@
          $text = "";
 
          //ubah text ini untuk user yang sudah terdaftar
-        $text  = "Halo <b>@$nametelegram</b>\n";
-        $text .= "Ada yang bisa kami bantu?\n\n";
-        $text .= "Untuk informasi bantuan\n";
-        $text .= "Klik (/menu) untuk melihat Menu Layanan.\n";
-        $text .= "Klik (/ceksaldo) untuk melihat Saldo Anda.\n";
-        $text .= "Klik (/deposit) untuk menambah Saldo Anda.\n";
+        $text  = "👋 <b>Halo, @" . mkEsc($nametelegram) . "!</b>\n";
+        $text .= '<code>━━━━━━━━━━━━━━━━━━━━</code>' . "\n";
+        $text .= "Senang bisa membantu Anda kembali.\n\n";
+        $text .= "▸ <code>/menu</code> — Paket & harga voucher\n";
+        $text .= "▸ <code>/ceksaldo</code> — Cek saldo\n";
+        $text .= "▸ <code>/deposit</code> — Isi saldo\n";
+        $text .= mkFooter();
       }
 
       $options = [
@@ -96,17 +127,20 @@
                 //    if (strlen($jumlah) < 7) {
                     if (($jumlah) < 1000001) {
                   //jika user belum terdaftar
-                  $text .= "Terima kasih, @$nametelegram.\nPermintaan deposit sebesar " . rupiah($jumlah) . " sudah kami terima, dan akan kami proses.\nSilakan kirimkan foto bukti pembayaran dengan caption:\n #konfirmasi deposit $jumlah \n\nMohon lakukan konfirmasi paling lambat 2 jam setelah permintaan deposit.\n\n";
-                  $text .= "Klik (/menu) untuk melihat Menu Layanan.\n";
-                  $text .= "Klik (/ceksaldo) untuk melihat Saldo Anda.\n";
-                  $text .= "Klik (/deposit) untuk menambah Saldo Anda.\n";
-                  $textsend = "";
-                  $textsend .= "<code>User :  </code>@$nametelegram \n";
-                  $textsend .= "<code>ID   : </code> <code>$idtelegram </code>\n";
-                  $textsend .= "<code>Request pengisian saldo </code>\n";
-                  $textsend .= "<code>Nominal :" . rupiah($jumlah) . "</code>\n";
-                  $textsend .= "<code>Silakan tindak lanjuti permintaan ini atau hubungi pengguna </code> @$nametelegram \n\n";
-                  $textsend .= "Dengan Menekan tombol dibawah ini saldo user otomatis terisi  ";
+                  $text  = mkHeader('Permintaan Deposit', '⬆️');
+                  $text .= 'Terima kasih, @' . mkEsc($nametelegram) . '.' . "\n";
+                  $text .= mkRow('Nominal', rupiah($jumlah), false);
+                  $text .= '<code>━━━━━━━━━━━━━━━━━━━━</code>' . "\n";
+                  $text .= "Kirim foto bukti pembayaran dengan caption:\n";
+                  $text .= '<code>#konfirmasi deposit ' . mkEsc($jumlah) . "</code>\n\n";
+                  $text .= "⏳ Konfirmasi maksimal 2 jam setelah permintaan.\n";
+                  $text .= mkFooter();
+
+                  $textsend  = mkHeader('Request Deposit Masuk', '🔔');
+                  $textsend .= mkRow('User', '@' . $nametelegram);
+                  $textsend .= mkRow('ID Telegram', $idtelegram);
+                  $textsend .= mkRow('Nominal', rupiah($jumlah), false);
+                  $textsend .= "Tekan tombol di bawah untuk memproses saldo.\n";
 
                   //-===================rubah texnya saja ya
                   $kirimpelangan = [
@@ -199,27 +233,12 @@
       $name   = $info['from']['username'];
       $id     = $info['from']['id'];
 
-      if (has($id) == false) {
-         $text = "<code>    Informasi ID Anda</code>\n";
-         $text .= "<code>========================</code>\n";
-         $text .= "<code>  ID User  :</code> <code>$id</code>\n";
-         $text .= "<code>  Username :</code> @$name\n";
-         $text .= "<code>  Status   : - </code>\n";
-         $text .= "<code>========================</code>\n";
-        $text .= "Klik (/menu) untuk melihat Menu Layanan.\n";
-        $text .= "Klik (/ceksaldo) untuk melihat Saldo Anda.\n";
-        $text .= "Klik (/deposit) untuk menambah Menu Layanan.\n";
-      } else {
-         $text = "<code>    Informasi ID Anda</code>\n";
-         $text .= "<code>========================</code>\n";
-         $text .= "<code>  ID User  : </code> <code>$id</code>\n";
-         $text .= "<code>  Username : </code> @$name\n";
-         $text .= "<code>  Status   : Terdaftar </code>\n";
-         $text .= "<code>========================</code>\n";
-        $text .= "Klik (/menu) untuk melihat Menu Layanan.\n";
-        $text .= "Klik (/ceksaldo) untuk melihat Saldo Anda.\n";
-        $text .= "Klik (/deposit) untuk menambah Menu Layanan.\n";
-      }
+      $status = has($id) ? '✅ Terdaftar' : '⚠️ Belum terdaftar';
+      $text  = mkHeader('Informasi Akun', '🪪');
+      $text .= mkRow('ID Telegram', $id);
+      $text .= mkRow('Username', '@' . $name);
+      $text .= mkRow('Status', $status, false);
+      $text .= mkFooter('Ketik /daftar jika belum terdaftar.');
 
       $options = [
          'parse_mode' => 'html'
@@ -253,33 +272,20 @@
                 $text .= "Klik (/ceksaldo) untuk melihat Saldo Anda.\n";
                 $text .= "Klik (/deposit) untuk menambah Menu Layanan.\n";
             } else {
-               $text .= "<code>  PENDAFTARAN BERHASIL   </code>\n";
-               $text .= "<code>========================</code>\n";
-               $text .= "<code>  ID User  :</code> <code>$idtelegram</code>\n";
-               $text .= "<code>  Username :</code> @$nametelegram\n";
-               $text .= "<code>  Status   : Terdaftar </code>\n";
-                $text .= "<code> Saldo    : " . rupiah($angka) . "</code>\n";
-               $text .= "<code>========================</code>\n";
-               $text .= "Silakan isi saldo Anda di outlet kami. 😊\n\n";
-               $text .= "Terima kasih telah mempercayai dan menggunakan layanan kami.\n\n";
-                $text .= "Klik (/menu) untuk melihat Menu Layanan.\n";
-                $text .= "Klik (/ceksaldo) untuk melihat Saldo Anda.\n";
-                $text .= "Klik (/deposit) untuk menambah Menu Layanan.\n";
+               $text  = mkHeader('Pendaftaran Berhasil', '🎉');
+               $text .= mkRow('ID Telegram', $idtelegram);
+               $text .= mkRow('Username', '@' . $nametelegram);
+               $text .= mkRow('Status', '✅ Terdaftar', false);
+               $text .= mkRow('Saldo', rupiah($angka), false);
+               $text .= mkFooter('Isi saldo di outlet kami, lalu ketik /deposit.');
             }
          } else {
-            $text .= "Anda sudah terdaftar di server kami.\n\n";
-            $text .= "<code>   Informasi ID Anda</code>\n";
-            $text .= "<code>========================</code>\n";
-            $text .= "<code> ID User  : </code> <code>$idtelegram</code>\n";
-            $text .= "<code> Username : </code> @$nametelegram\n";
-            $text .= "<code> Status   : Terdaftar </code>\n";
-            $text .= "<code> Saldo    : " . rupiah($angka) . "</code>\n";
-            $text .= "<code>========================</code>\n\n";
-            $text .= "Silakan isi saldo Anda di outlet kami. 😊\n\n";
-            $text .= "Terima kasih telah mempercayai dan menggunakan layanan kami.\n\n";
-            $text .= "Klik (/menu) untuk melihat Menu Layanan.\n";
-            $text .= "Klik (/ceksaldo) untuk melihat Saldo Anda.\n";
-            $text .= "Klik (/deposit) untuk menambah Menu Layanan.\n";
+            $text  = mkHeader('Informasi Akun', '👤');
+            $text .= mkRow('ID Telegram', $idtelegram);
+            $text .= mkRow('Username', '@' . $nametelegram);
+            $text .= mkRow('Status', '✅ Terdaftar', false);
+            $text .= mkRow('Saldo', rupiah($angka), false);
+            $text .= mkFooter('Terima kasih telah menggunakan layanan kami.');
          }
       }
 
@@ -297,32 +303,35 @@
       $idtelegram   = $info['from']['id'];
       Bot::sendChatAction('typing');
 
+      $text = mkHeader('Daftar Perintah', '🧭');
       if ($idtelegram == $id_own) {
-     $text .= "======= User Commands =======\n";
-     $text .= "[/menu, Beli, beli] - Menu Layanan\n";
-     $text .= "[/daftar] - Pendaftaran User Baru\n";
-     $text .= "[/ceksaldo] - Cek Saldo Anda\n";
-     $text .= "[/deposit] - Permintaan Deposit Saldo\n";
-     $text .= "[/cekid] - Status user\n";
-     $text .= "[/qrcode] - Terjemahkan QRCODE\n\n";
-     $text .= "======= Admin Commands =======\n\n";
-     $text .= "[/dbg] - Debug Message\n";
-     $text .= "[/topdown id nominal] - Mengurangi Jumlah Saldo User\n";
-     $text .= "[/topup id nominal] - TOPUP SALDO USER\n";
-     $text .= "[/hotspot] - Hotspot Monitor\n";
-     $text .= "[/resource] - Resource Router\n";
-     $text .= "[/netwatch] - Netwatch Router\n";
-     $text .= "[/report] - Report Pendapatan\n";
-     $text .= "[/user id] - Melihat Detail User Hotspot\n";
-     $text .= "[/daftarid noid username notlpn saldo] - Daftar User Manual\n";
+         $text .= "<b>👤 Perintah User</b>\n";
+         $text .= "▸ <code>/menu</code> — Paket & harga voucher\n";
+         $text .= "▸ <code>/daftar</code> — Daftar akun baru\n";
+         $text .= "▸ <code>/ceksaldo</code> — Cek saldo\n";
+         $text .= "▸ <code>/deposit</code> — Request deposit\n";
+         $text .= "▸ <code>/cekid</code> — Status akun\n";
+         $text .= "▸ <code>/qrcode</code> — Terjemahkan QR code\n\n";
+         $text .= "<b>🛠 Perintah Admin</b>\n";
+         $text .= "▸ <code>/dbg</code> — Debug pesan\n";
+         $text .= "▸ <code>/topup id nominal</code> — Tambah saldo\n";
+         $text .= "▸ <code>/topdown id nominal</code> — Kurangi saldo\n";
+         $text .= "▸ <code>/hotspot</code> — Monitor hotspot\n";
+         $text .= "▸ <code>/resource</code> — Resource router\n";
+         $text .= "▸ <code>/netwatch</code> — Netwatch router\n";
+         $text .= "▸ <code>/report</code> — Laporan pendapatan\n";
+         $text .= "▸ <code>/user id</code> — Detail user hotspot\n";
+         $text .= "▸ <code>/daftarid noid username notlpn saldo</code> — Daftar manual\n";
       } else {
-     $text .= "[/menu] - Menu Layanan\n";
-     $text .= "[/daftar] - Pendaftaran User Baru\n";
-     $text .= "[/ceksaldo] - Cek Saldo Anda\n";
-     $text .= "[/] - Permintaan Deposit Saldo\n";
-     $text .= "[/cekid] - Status User\n";
-     $text .= "[/qrcode] - Terjemahkan QRCODE\n";
+         $text .= "<b>👤 Perintah User</b>\n";
+         $text .= "▸ <code>/menu</code> — Paket & harga voucher\n";
+         $text .= "▸ <code>/daftar</code> — Daftar akun baru\n";
+         $text .= "▸ <code>/ceksaldo</code> — Cek saldo\n";
+         $text .= "▸ <code>/deposit</code> — Request deposit\n";
+         $text .= "▸ <code>/cekid</code> — Status akun\n";
+         $text .= "▸ <code>/qrcode</code> — Terjemahkan QR code\n";
       }
+      $text .= mkFooter();
 
       $optionss = ['parse_mode' => 'html', ];
       Bot::sendMessage($text, $optionss);
@@ -505,15 +514,11 @@
         $text .= "Klik (/deposit) untuk menambah Menu Layanan.\n";
       } else {
          $angka = lihatsaldo($id);
-         $text  = "<code>      Informasi Saldo</code>\n";
-         $text .= "<code>========================</code>\n";
-         $text .= "<code>  ID User : $id</code>\n";
-         $text .= "<code>  Name    : $name</code>\n";
-         $text .= "<code>  Saldo   : " . rupiah($angka) . "</code>\n";
-         $text .= "<code>========================</code>\n";
-        $text .= "Klik (/menu) untuk melihat Menu Layanan.\n";
-        $text .= "Klik (/ceksaldo) untuk melihat Saldo Anda.\n";
-        $text .= "Klik (/deposit) untuk menambah Menu Layanan.\n";
+         $text  = mkHeader('Informasi Saldo', '💰');
+         $text .= mkRow('ID Telegram', $id);
+         $text .= mkRow('Username', '@' . $name);
+         $text .= mkRow('Saldo saat ini', rupiah($angka), false);
+         $text .= mkFooter('Beli voucher lewat /menu atau isi saldo lewat /deposit.');
       }
 
       $options = [
@@ -1051,14 +1056,15 @@
       include ('../config/system.conn.php');
       $data = json_decode($voucher_1, true);
       if (!empty($data)) {
-      $text .= "<i>Silakan Pilih voucher dibawah ini</i>\n\n";
-      $text .= "<code>Daftar Harga Voucher :</code>\n";
+      $text .= mkHeader('Paket Voucher', '🛍️');
+      $text .= "<i>Silakan pilih paket di bawah ini:</i>\n\n";
 
       foreach ($data as $hargas) {
          $textlist = $hargas['Text_List'];
 
          $text .= "<code>$textlist  </code>\n";
       }
+      $text .= "\n" . mkFooter();
 
       for ($i = 0; $i < count($data); $i++) {
          ${'database' . $i}
@@ -1151,10 +1157,10 @@
 
                   if ($command == 'Vcr' . $getid2) {
                      if (sisasaldo($id, $princevoc) == true) {
-                        $limitsaldo .= "Maaf saldo Anda tidak mencukupi untuk melakukan pembelian voucher <b>$vouchername</b>\nSilakan lakukan Deposit Saldo sebelum melakukan Pembelian Voucher ini. \n\n";
-        $limitsaldo .= "Klik (/menu) untuk melihat Menu Layanan.\n";
-        $limitsaldo .= "Klik (/ceksaldo) untuk melihat Saldo Anda.\n";
-        $limitsaldo .= "Klik (/deposit) untuk menambah Menu Layanan.\n";
+                        $limitsaldo  = mkHeader('Saldo Tidak Cukup', '⚠️');
+                        $limitsaldo .= 'Voucher <b>' . mkEsc($vouchername) . "</b> belum bisa dibeli.\n";
+                        $limitsaldo .= "Silakan lakukan deposit saldo terlebih dahulu.\n\n";
+                        $limitsaldo .= mkFooter();
 
                         $options = [
                            'chat_id' => $chatidtele,
@@ -1171,14 +1177,12 @@
 
                         Bot::editMessageText($options);
                      } else {
-                        $sendupdate = "";
-                        $sendupdate .= "<code>  Pembelian Voucher " . $profile . "   </code>\n";
-                        $sendupdate .= "<code>========================</code>\n";
-                        $sendupdate .= "<code>  ID User  :</code> <code>$id</code>\n";
-                        $sendupdate .= "<code>  Username :</code> @$usernamepelanggan\n";
-                        $sendupdate .= "<code>  Status   : Sedang di Proses </code>\n";
-                        $sendupdate .= "<code>========================</code>\n";
-                        $sendupdate .= "Mohon ditunggu, Pembuatan Voucher kurang lebih 5 - 10 detik.\n";
+                        $sendupdate  = mkHeader('Memproses Voucher', '⏳');
+                        $sendupdate .= mkRow('Paket', $profile);
+                        $sendupdate .= mkRow('ID Telegram', $id);
+                        $sendupdate .= mkRow('Username', '@' . $usernamepelanggan);
+                        $sendupdate .= mkRow('Status', '⏳ Sedang diproses', false);
+                        $sendupdate .= "Mohon ditunggu ± 5–10 detik.\n";
 
                         $options = [
                            'chat_id' => $chatidtele,
@@ -1240,28 +1244,22 @@
                            ]);
 
                            if ($type == 'up') {
-                              $caption = "";
-                              $caption .= "<code>=========================</code>\n";
-                                $caption .= "<code> Order ID      : $add_user_api</code>\n";
-                                $caption .= "<code> Username      :</code> <code>$prefix$usernamereal</code>\n";
-                                $caption .= "<code> Password      :</code> <code>$prefix$passwordreal</code>\n";
-                                $caption .= "<code> Paket Voucher :</code> <code>$profile</code>\n";
-                                $caption .= "<code> Harga Voucher :" . rupiah($princevoc) . ",- </code>\n";
-                                $caption .= $echoexperid;
-                                $caption .= "<code>=========================</code>\n";
-                                $caption .= "<code>GUNAKAN INTERNET DGN BIJAK</code>\n";
-                               $caption .= "<code>=========================</code>\n";
-                           } else {
-                              $caption = "";
-                              $caption .= "<code>=========================</code>\n";
-                                $caption .= "<code> Order ID      : $add_user_api</code>\n";
-                                $caption .= "<code> KODE Voucher  :</code> <code>$prefix$usernamereal</code>\n";
-                                $caption .= "<code> Paket Voucher :</code> <code>$profile</code>\n";
-                                $caption .= "<code> Harga Voucher :" . rupiah($princevoc) . ",- </code>\n";
+                              $caption  = mkHeader('Voucher WiFi Anda', '🎫');
+                              $caption .= mkRow('Order ID', $add_user_api);
+                              $caption .= mkRow('Username', $prefix . $usernamereal);
+                              $caption .= mkRow('Password', $prefix . $passwordreal);
+                              $caption .= mkRow('Paket', $profile);
+                              $caption .= mkRow('Harga', rupiah($princevoc) . ',-', false);
                               $caption .= $echoexperid;
-                              $caption .= "<code>=========================</code>\n";
-                              $caption .= "<code>GUNAKAN INTERNET DGN BIJAK</code>\n";
-                              $caption .= "<code>=========================</code>\n";
+                              $caption .= mkFooter('Gunakan internet dengan bijak.');
+                           } else {
+                              $caption  = mkHeader('Voucher WiFi Anda', '🎫');
+                              $caption .= mkRow('Order ID', $add_user_api);
+                              $caption .= mkRow('Kode Voucher', $prefix . $usernamereal);
+                              $caption .= mkRow('Paket', $profile);
+                              $caption .= mkRow('Harga', rupiah($princevoc) . ',-', false);
+                              $caption .= $echoexperid;
+                              $caption .= mkFooter('Gunakan internet dengan bijak.');
                            }
 
                            //cek apakah ada kesalahan pada setting voucher.
@@ -1314,16 +1312,13 @@
                      $ARRAY2 = $API->comm("/ip/hotspot/user/remove", ["numbers" => $add_user_api, ]);
                   }
 
-                  $gagal .= "<code>  Pembelian Voucher " . $profile . "   </code>\n";
-                  $gagal .= "<code>========================</code>\n";
-                  $gagal .= "<code>  ID User  :</code> <code>$id</code>\n";
-                  $gagalt .= "<code> Username :</code> @$usernamepelanggan\n";
-                  $gagal .= "<code>  Status   : Server Sedang Gangguan </code>\n";
-                  $gagal .= "<code>========================</code>\n";
-                  $gagal .= "Maaf server mengalami gangguan silakan coba lagi nanti, atau hubungi admin.\n\n";
-                  $gagal .= "Klik (/menu) untuk melihat Menu Layanan.\n";
-                  $gagal .= "Klik (/ceksaldo) untuk melihat Saldo Anda.\n";
-                  $gagal .= "Klik (/deposit) untuk menambah Menu Layanan.\n";
+                  $gagal  = mkHeader('Pembelian Gagal', '⚠️');
+                  $gagal .= mkRow('Paket', $profile);
+                  $gagal .= mkRow('ID Telegram', $id);
+                  $gagal .= mkRow('Username', '@' . $usernamepelanggan);
+                  $gagal .= mkRow('Status', '⚠️ Server sedang gangguan', false);
+                  $gagal .= "Maaf, silakan coba lagi nanti atau hubungi admin.\n\n";
+                  $gagal .= mkFooter();
                   $options = [
                      'chat_id' => $chatidtele,
                      'parse_mode' => 'html'
@@ -1340,17 +1335,13 @@
                      $ARRAY2 = $API->comm("/ip/hotspot/user/remove", ["numbers" => $add_user_api, ]);
                   }
 
-                  $gagalprint .= "";
-                  $gagalprint .= "<code>   Pembelian Voucher " . $profile . "  </code>\n";
-                  $gagalprint .= "<code>========================</code>\n";
-                  $gagalprint .= "<code>  ID User  :</code> <code>$id</code>\n";
-                  $gagalprint .= "<code>  Username :</code> @$usernamepelanggan\n";
-                  $gagalprint .= "<code>  Status   : Voucher Gagal di Print</code>\n";
-                  $gagalprint .= "<code>========================</code>\n";
-                  $gagalprint .= "Maaf server mengalami gangguan silakan coba lagi nanti, atau hubungi admin.\n\n";
-                  $gagalprint .= "Klik (/menu) untuk melihat Menu Layanan.\n";
-                  $gagalprint .= "Klik (/ceksaldo) untuk melihat Saldo Anda.\n";
-                  $gagalprint .= "Klik (/deposit) untuk menambah Menu Layanan.\n";
+                  $gagalprint  = mkHeader('Voucher Gagal Dicetak', '🖨️');
+                  $gagalprint .= mkRow('Paket', $profile);
+                  $gagalprint .= mkRow('ID Telegram', $id);
+                  $gagalprint .= mkRow('Username', '@' . $usernamepelanggan);
+                  $gagalprint .= mkRow('Status', '⚠️ Gagal dicetak', false);
+                  $gagalprint .= "Maaf, silakan coba lagi nanti atau hubungi admin.\n\n";
+                  $gagalprint .= mkFooter();
                   $options    = ['chat_id' => $chatidtele, 'parse_mode' => 'html'];
                   $keterangan = 'gagalprint';
                   Bot::sendMessage($gagalprint, $options);
@@ -1358,14 +1349,12 @@
                   $set = belivoucher($id, $usernamepelanggan, '0', '0', $usernamereal, $passwordreal, $profile, $keterangan);
                } else if (!empty($succes)) {
                	
-                  $Success = "";
-                    $Success = "<code>    PEMBELIAN BERHASIL</code>\n";
-                    $Success .= "<code>========================</code>\n";
-                    $Success .= "<code>  Nama Paket  :</code> <code>$profile</code>\n";
-                    $Success .= "<code>  Harga Paket : " . rupiah($princevoc) . ",-   </code>\n\n";
-		    $Success .= "<code>  ID User  :</code> <code>$id</code>\n";
-                    $Success .= "<code>  Username :</code> @$usernamepelanggan\n";
-                    $Success .= "<code>========================</code>\n";
+                  $Success  = mkHeader('Pembelian Berhasil', '✅');
+                  $Success .= mkRow('Paket', $profile);
+                  $Success .= mkRow('Harga', rupiah($princevoc) . ',-', false);
+                  $Success .= mkRow('ID Telegram', $id);
+                  $Success .= mkRow('Username', '@' . $usernamepelanggan);
+                  $Success .= mkFooter('Voucher dikirim pada pesan berikutnya.');
 
                   if (isset($Success)) {
                      $saldoawal   = lihatsaldo($id);
@@ -1406,12 +1395,13 @@
          } elseif ($command == 'Menu') {
             $text = "";
             $data = json_decode($voucher_1, true);
-            $text .= "<i>Silakan Pilih voucher dibawah ini</i>\n\n";
-            $text .= "<code>Daftar Harga Voucher :</code>\n";
+            $text .= mkHeader('Paket Voucher', '🛍️');
+            $text .= "<i>Silakan pilih paket di bawah ini:</i>\n\n";
             foreach ($data as $hargas) {
                $textlist = $hargas['Text_List'];
                $text .= "<code>$textlist </code>\n";
             }
+            $text .= "\n" . mkFooter();
 
             $datavoc = json_decode($voucher_1, true);
             for ($i = 0; $i < count($datavoc); $i++) {
@@ -1472,15 +1462,11 @@
         $text .= "Klik (/deposit) untuk menambah Menu Layanan.\n";
             } else {
                $angka = lihatsaldo($id);
-               $text  = "<code>      Informasi Saldo</code>\n";
-               $text .= "<code>========================</code>\n";
-               $text .= "<code>  ID User : $id</code>\n";
-               $text .= "<code>  Name    : @$usernamepelanggan</code>\n";
-               $text .= "<code>  Saldo   : " . rupiah($angka) . "</code>\n";
-               $text .= "<code>========================</code>\n\n";
-               $text .= "Klik (/menu) untuk melihat Menu Layanan.\n";
-               $text .= "Klik (/ceksaldo) untuk melihat Saldo Anda.\n";
-               $text .= "Klik (/deposit) untuk menambah Menu Layanan.\n";
+               $text  = mkHeader('Informasi Saldo', '💰');
+               $text .= mkRow('ID Telegram', $id);
+               $text .= mkRow('Username', '@' . $usernamepelanggan);
+               $text .= mkRow('Saldo saat ini', rupiah($angka), false);
+               $text .= mkFooter('Beli voucher lewat /menu atau isi saldo lewat /deposit.');
             }
 
             $options = [
@@ -1498,7 +1484,13 @@
 
             Bot::editMessageText($options);
          } elseif ($command == 'informasi') {
-            $text    = 'Tidak ada informasi terkini';
+            $text    = mkHeader('Informasi Layanan', '🔖');
+            $text   .= mkRow('Bot', $namabot);
+            $text   .= mkRow('Router', $Name_router);
+            $text   .= mkRow('Owner', $owner);
+            $text   .= mkRow('Domain Hotspot', $dnsname);
+            $text   .= mkRow('Versi', '4.0 MOD by DT NETWORK', false);
+            $text   .= mkFooter();
             $options = [
                'chat_id' => $chatidtele,
                'message_id' => (int) $message['message']['message_id'],
@@ -1517,10 +1509,14 @@
             if (preg_match('/^tps/', $command)) {
                $cekdata  = explode('|', $command);
                $cek      = $cekdata[1];
-               $text .= "Terima kasih @$usernamepelanggan \nPermintaan deposit sebesar " . rupiah($cek) . " sudah kami terima, dan akan kami proses. \nSilakan kirimkan foto bukti pembayaran disertai dengan Caption : \n#konfirmasi deposit $cek\n\nMohon lakukan konfirmasi paling lambat 2 jam setelah permintaan deposit.\n\n";
-               $text .= "Klik (/menu) untuk melihat Menu Layanan.\n";
-               $text .= "Klik (/ceksaldo) untuk melihat Saldo Anda.\n";
-               $text .= "Klik (/deposit) untuk menambah Menu Layanan.\n";
+               $text  = mkHeader('Permintaan Deposit', '⬆️');
+               $text .= 'Terima kasih, @' . mkEsc($usernamepelanggan) . '.' . "\n";
+               $text .= mkRow('Nominal', rupiah($cek), false);
+               $text .= '<code>━━━━━━━━━━━━━━━━━━━━</code>' . "\n";
+               $text .= "Kirim foto bukti pembayaran dengan caption:\n";
+               $text .= '<code>#konfirmasi deposit ' . mkEsc($cek) . "</code>\n\n";
+               $text .= "⏳ Konfirmasi maksimal 2 jam setelah permintaan.\n";
+               $text .= mkFooter();
                $options = [
                   'chat_id' => $chatidtele,
                   'message_id' => (int) $message['message']['message_id'],
@@ -1531,13 +1527,11 @@
 
                Bot::editMessageText($options);
 
-               $textsend = "";
-               $textsend .= "<code>User :  </code>@$usernamepelanggan \n";
-               $textsend .= "<code>ID   : </code> <code>$id </code>\n";
-               $textsend .= "<code>Request pengisian saldo </code>\n";
-               $textsend .= "<code>Nominal :" . rupiah($cek) . "</code>\n";
-               $textsend .= "<code>Silakan tindak lanjuti permintaan ini atau hubungi pengguna </code> @$usernamepelanggan \n\n";
-               $textsend .= "Dengan Menekan tombol dibawah ini saldo user otomatis terisi  ";
+               $textsend  = mkHeader('Request Deposit Masuk', '🔔');
+               $textsend .= mkRow('User', '@' . $usernamepelanggan);
+               $textsend .= mkRow('ID Telegram', $id);
+               $textsend .= mkRow('Nominal', rupiah($cek), false);
+               $textsend .= "Tekan tombol di bawah untuk memproses saldo.\n";
 
                $kirimpelangan = [
                   'chat_id' => $id_own,
