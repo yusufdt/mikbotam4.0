@@ -4,6 +4,11 @@ Panel kontrol voucher hotspot MikroTik berbasis PHP + Telegram Bot.
 Tampilan dark/light dashboard dengan tombol pengalih tema (default: **light**).
 
 Panduan ini ditujukan untuk memasang aplikasi dari nol di server baru, sampai aplikasi bisa dipakai.
+<img width="1270" height="643" alt="image" src="https://github.com/user-attachments/assets/ddb0bd3e-5574-40be-b92e-0bffc1a09c21" />
+<img width="530" height="743" alt="image" src="https://github.com/user-attachments/assets/eb70ca5e-51db-4957-9d1a-2a608dbdc2c8" />
+<img width="1895" height="773" alt="image" src="https://github.com/user-attachments/assets/dad77eb2-b4a6-42ce-a177-48056b7fadbc" />
+
+
 
 ---
 
