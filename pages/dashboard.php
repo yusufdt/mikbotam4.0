@@ -1,0 +1,232 @@
+<?php
+	//=====================================================START====================//
+
+	/*
+	 *  Base Code   : BangAchil
+	 *  Modifikasi UI: MIKbotam Dark Control Center v2
+	 */
+
+	//=====================================================START SCRIPT====================//
+
+	error_reporting(0);
+
+	if (!isset($_SESSION["Mikbotamuser"])) {
+		header("Location:../admin/login.php");
+	} else {
+		include '../config/system.conn.php';
+		include '../config/system.byte.php';
+		include '../Api/routeros_api.class.php';
+		$datavoucher = sethistory($id);
+		$TotalReg    = is_array($datavoucher) ? count($datavoucher) : 0;
+		date_default_timezone_set('Asia/Jakarta');
+		$API = new routeros_api();
+
+		// Default agar panel tetap informatif walau koneksi router gagal.
+		$routername = '-'; $board = '-'; $version = '-'; $platform = '-';
+		$cpu = '-'; $cpufreq = '-'; $cpucount = '-'; $cpuload = '-';
+		$memory = '-'; $fremem = '-'; $hdd = '-'; $frehdd = '-';
+		$mempersen = '-'; $hddpersen = '-'; $sehat = '-'; $kerusakan = '-';
+		$uptime = '-'; $sector = '-'; $setelahreboot = '-';
+		$routerConnected = false;
+
+		if ($API->connect($mikrotik_ip, $mikrotik_username, $mikrotik_password, $mikrotik_port)) {
+			$routerConnected = true;
+			$IDENTITY      = $API->comm('/system/identity/getall');
+			$routername    = isset($IDENTITY['0']['name']) ? $IDENTITY['0']['name'] : '-';
+			$health        = $API->comm("/system/health/print");
+			$dhealth       = isset($health['0']) ? $health['0'] : [];
+			$ARRAY         = $API->comm("/system/resource/print");
+			$first         = isset($ARRAY['0']) ? $ARRAY['0'] : [];
+
+			$memperc       = isset($first['total-memory'], $first['free-memory']) && $first['total-memory'] > 0
+				? ($first['free-memory'] / $first['total-memory']) : 0;
+			$hddperc       = isset($first['total-hdd-space'], $first['free-hdd-space']) && $first['total-hdd-space'] > 0
+				? ($first['free-hdd-space'] / $first['total-hdd-space']) : 0;
+			$mempersen     = number_format($memperc * 100, 1);
+			$hddpersen     = number_format($hddperc * 100, 1);
+			$sehat         = isset($dhealth['temperature']) ? $dhealth['temperature'] : '-';
+			$platform      = isset($first['platform']) ? $first['platform'] : '-';
+			$board         = isset($first['board-name']) ? $first['board-name'] : '-';
+			$version       = isset($first['version']) ? $first['version'] : '-';
+			$architecture  = isset($first['architecture-name']) ? $first['architecture-name'] : '-';
+			$cpu           = isset($first['cpu']) ? $first['cpu'] : '-';
+			$cpuload       = isset($first['cpu-load']) ? $first['cpu-load'] : '-';
+			$uptime        = isset($first['uptime']) ? $first['uptime'] : '-';
+			$cpufreq       = isset($first['cpu-frequency']) ? $first['cpu-frequency'] : '-';
+			$cpucount      = isset($first['cpu-count']) ? $first['cpu-count'] : '-';
+			$memory        = isset($first['total-memory']) ? formatBytes($first['total-memory']) : '-';
+			$fremem        = isset($first['free-memory']) ? formatBytes($first['free-memory']) : '-';
+			$hdd           = isset($first['total-hdd-space']) ? formatBytes($first['total-hdd-space']) : '-';
+			$frehdd        = isset($first['free-hdd-space']) ? formatBytes($first['free-hdd-space']) : '-';
+			$sector        = isset($first['write-sect-total']) ? $first['write-sect-total'] : '-';
+			$setelahreboot = isset($first['write-sect-since-reboot']) ? $first['write-sect-since-reboot'] : '-';
+			$kerusakan     = isset($first['bad-blocks']) ? $first['bad-blocks'] : '-';
+		}
+	}
+
+?>
+
+<script type="text/javascript" src="../lib/jquery.marquee/lib/jquery.marquee.min.js"></script>
+<script>
+$(document).ready(function () {
+  if ($.fn.marquee) { $('#marquee1').marquee({ showSpeed: 850, scrollSpeed: 40 }); }
+
+  // Data router di-refresh setiap 1 menit tanpa mengubah logika aplikasi.
+  var endpoints = [
+    ['.user-online', '../Graph/Getactive.php?Online'],
+    ['.cpu-load', '../Graph/Getactive.php?cpu'],
+    ['.free-memory', '../Graph/Getactive.php?free-memory'],
+    ['.up-time', '../Graph/Getactive.php?uptime'],
+    ['.ap-online', '../Graph/Getactive.php?aponline']
+  ];
+  function refreshLive() {
+    endpoints.forEach(function (item) {
+      $(item[0]).load(item[1]).fadeIn('fast');
+    });
+  }
+  refreshLive();
+  setInterval(refreshLive, 60000);
+});
+</script>
+
+<div class="sl-pagebody">
+  <div class="mk-stat-grid">
+    <div class="mk-stat">
+      <div class="mk-stat-label">Voucher Bulan Ini</div>
+      <div class="mk-stat-value"><?=countvoucher();?> <span style="font-size:13px;">voucher</span></div>
+      <div class="mk-stat-foot"><i class="fa fa-ticket mr-1"></i> Transaksi terverifikasi</div>
+    </div>
+    <div class="mk-stat">
+      <div class="mk-stat-label">Total Deposit</div>
+      <div class="mk-stat-value" style="font-size:22px;"><?=rupiah(getcounttopup());?></div>
+      <div class="mk-stat-foot"><span class="up"><i class="fa fa-arrow-up mr-1"></i> Top up reseller</span></div>
+    </div>
+    <div class="mk-stat">
+      <div class="mk-stat-label">Total Pendapatan</div>
+      <div class="mk-stat-value" style="font-size:22px;"><?=rupiah(estimasidata());?></div>
+      <div class="mk-stat-foot"><i class="fa fa-line-chart mr-1"></i> Estimasi bulan berjalan</div>
+    </div>
+    <div class="mk-stat">
+      <div class="mk-stat-label">User Baru</div>
+      <div class="mk-stat-value">+<?=countuser();?> <span style="font-size:13px;">user</span></div>
+      <div class="mk-stat-foot"><i class="fa fa-user-plus mr-1"></i> Pendaftaran bulan ini</div>
+    </div>
+  </div>
+
+  <div class="row row-sm">
+    <div class="col-lg-8">
+      <div class="card">
+        <div class="card-header d-flex align-items-center justify-content-between">
+          <span><i class="fa fa-history mr-2"></i> Riwayat Transaksi Terakhir</span>
+          <span class="badge badge-primary"><?=(int)$TotalReg;?> transaksi</span>
+        </div>
+        <div class="card-body">
+          <div class="table-wrapper">
+            <table id="userhistory" class="table table-hover display nowrap mk-theme-table" width="100%">
+              <thead>
+                <tr>
+                  <th>No</th>
+                  <th>Nama Reseller</th>
+                  <th>Keterangan</th>
+                  <th>Kode Voucher</th>
+                  <th>Jumlah</th>
+                  <th>Tanggal &amp; Waktu</th>
+                  <th>Saldo Akhir</th>
+                </tr>
+              </thead>
+              <tbody>
+                <?php
+                if ($TotalReg === 0) {
+                    echo '<tr><td colspan="7" class="text-center tx-muted">Belum ada transaksi.</td></tr>';
+                }
+                for ($i = 0; $i < $TotalReg; $i++) {
+                    $datas            = $datavoucher[$i];
+                    $nama_seller      = $datas['nama_seller'];
+                    $saldo_akhir      = $datas['saldo_akhir'];
+                    $beli_voucher     = $datas['beli_voucher'];
+                    $top_up           = $datas['top_up'];
+                    $prefix           = $datas['prefix'];
+                    $username_voucher = $datas['username_voucher'];
+                    $exp_voucher      = $datas['exp_voucher'];
+                    $keterangan       = $datas['keterangan'];
+
+                    if ($keterangan == 'Success') {
+                        $ket = "<span class='badge badge-success'>SUKSES " . htmlspecialchars($exp_voucher, ENT_QUOTES, 'UTF-8') . "</span>";
+                    } elseif ($keterangan == 'gagalprint') {
+                        $ket = "<span class='badge badge-warning'>GAGAL PRINT</span>";
+                    } elseif ($keterangan == 'gagal') {
+                        $ket = "<span class='badge badge-danger'>SERVER GANGGUAN</span>";
+                    } else {
+                        $ket = "<span class='badge badge-primary'>DEPOSIT " . rupiah($top_up) . "</span>";
+                        $beli_voucher = $top_up;
+                    }
+                    $Waktu   = $datas['Waktu'];
+                    $Tanggal = $datas['Tanggal'];
+
+                    echo '<tr>';
+                    echo '<td>' . ($i + 1) . '</td>';
+                    echo '<td>' . htmlspecialchars($nama_seller, ENT_QUOTES, 'UTF-8') . '</td>';
+                    echo '<td>' . $ket . '</td>';
+                    echo '<td>' . htmlspecialchars($prefix . $username_voucher, ENT_QUOTES, 'UTF-8') . '</td>';
+                    echo '<td>' . rupiah($beli_voucher) . '</td>';
+                    echo '<td>' . htmlspecialchars($Tanggal . ' & ' . $Waktu, ENT_QUOTES, 'UTF-8') . '</td>';
+                    echo '<td>' . rupiah($saldo_akhir) . '</td>';
+                    echo '</tr>';
+                }
+                ?>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card">
+        <div class="card-header d-flex align-items-center justify-content-between">
+          <span><i class="fa fa-server mr-2"></i> Kesehatan Router</span>
+          <span class="badge badge-<?=$routerConnected ? 'success' : 'danger';?>">
+            <?=$routerConnected ? 'TERHUBUNG' : 'TERPUTUS';?>
+          </span>
+        </div>
+        <div class="card-body">
+          <div class="mk-router-hero">
+            <img src="../img/router.svg" alt="Router" style="width:46px;">
+            <div>
+              <strong><?=htmlspecialchars($routername, ENT_QUOTES, 'UTF-8');?></strong>
+              <small><?=htmlspecialchars($board . ' · ' . $version, ENT_QUOTES, 'UTF-8');?></small>
+            </div>
+          </div>
+          <ul class="mk-info-list">
+            <li><span>Platform</span><strong><?=htmlspecialchars($platform, ENT_QUOTES, 'UTF-8');?></strong></li>
+            <li><span>CPU</span><strong><?=htmlspecialchars($cpu . ' (' . $cpucount . ' core)', ENT_QUOTES, 'UTF-8');?></strong></li>
+            <li><span>Frekuensi</span><strong><?=htmlspecialchars($cpufreq, ENT_QUOTES, 'UTF-8');?></strong></li>
+            <li><span>Beban CPU</span><strong class="cpu-load">Loading..</strong></li>
+            <li><span>Uptime</span><strong class="up-time">Loading..</strong></li>
+            <li><span>Suhu</span><strong><?=htmlspecialchars($sehat, ENT_QUOTES, 'UTF-8');?></strong></li>
+            <li><span>Memori</span><strong><?=htmlspecialchars($fremem . ' / ' . $memory, ENT_QUOTES, 'UTF-8');?></strong></li>
+            <li><span>Memori bebas</span><strong class="free-memory">Loading..</strong></li>
+            <li><span>Penyimpanan</span><strong><?=htmlspecialchars($frehdd . ' / ' . $hdd, ENT_QUOTES, 'UTF-8');?></strong></li>
+            <li><span>Bad block</span><strong><?=htmlspecialchars($kerusakan, ENT_QUOTES, 'UTF-8');?></strong></li>
+            <li><span>User online</span><strong class="user-online">Loading..</strong></li>
+            <li><span>AP online</span><strong class="ap-online">Loading..</strong></li>
+          </ul>
+          <div class="mk-progress-wrap">
+            <div class="mk-progress-label"><span>Memori</span><span><?=htmlspecialchars($mempersen, ENT_QUOTES, 'UTF-8');?>% bebas</span></div>
+            <div class="mk-progress"><span style="width:<?=max(0, min(100, (float)$mempersen));?>%;"></span></div>
+          </div>
+          <div class="mk-progress-wrap mg-t-10">
+            <div class="mk-progress-label"><span>Penyimpanan</span><span><?=htmlspecialchars($hddpersen, ENT_QUOTES, 'UTF-8');?>% bebas</span></div>
+            <div class="mk-progress"><span style="width:<?=max(0, min(100, (float)$hddpersen));?>%;"></span></div>
+          </div>
+          <hr style="border-color:var(--mk-border);">
+          <div style="font-size:11px;color:var(--mk-muted);">
+            <div class="mg-b-4"><i class="fa fa-tag mr-1"></i> Mikbotam v<?=Version();?></div>
+            <div class="mg-b-4"><i class="fa fa-calendar mr-1"></i> <?=date('d-m-Y');?></div>
+            <div><i class="fa fa-pencil mr-1"></i> Write sector: <?=htmlspecialchars($sector . ' / ' . $setelahreboot, ENT_QUOTES, 'UTF-8');?></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
