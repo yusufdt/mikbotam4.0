@@ -355,6 +355,12 @@ https://mikbotam.example.com/mikbotam/Saldo/Core.php
 > Telegram hanya menerima webhook HTTPS. Jika belum punya HTTPS, fitur webhook
 > belum bisa dipakai (pesan biasa melalui polling bot masih dapat diuji).
 
+> Kolom **URL to Bot** kini diisi otomatis dengan tepat satu skema `https://`
+> dan diakhiri `/Saldo/Core.php`. Jika muncul `400 Bad Request: url is invalid`,
+> gunakan URL dari kolom tersebut dan pastikan domain dapat diakses publik
+> dengan sertifikat HTTPS yang valid. Token juga dipangkas spasinya sebelum
+> dikirim ke Telegram.
+
 Cek status webhook dengan tombol yang tersedia di menu tersebut, atau buka:
 
 ```
@@ -400,6 +406,7 @@ Jika tema terasa "kaku" setelah upgrade, lakukan hard refresh (`Ctrl+F5`) agar C
 | Tes koneksi Gagal terhubung | API MikroTik mati / firewall / salah port | Cek `/ip service print`, `nc -zv`, firewall |
 | Foto broadcast gagal upload | `uploads/` tidak writable | `chmod 775`/`777 uploads` |
 | Webhook gagal di-set | URL bukan HTTPS / tidak publik | Pasang SSL, pastikan domain reachable |
+| **Set webhook error 400** | URL dobel `https://`, token berspasi, atau sertifikat HTTPS invalid | Gunakan URL otomatis di kolom **URL to Bot**; pastikan token tanpa spasi dan HTTPS publik valid. Detail error kini ditampilkan di halaman webhook |
 | Telegram tidak membalas | Token salah / bot diblokir | Cek token di BotFather, `getWebhookInfo` |
 | CSS lama muncul | Cache browser | Hard refresh / hapus cache |
 | Dump SQL bisa diunduh | Web server tidak memblokir `config/` | Terapkan aturan Apache/Nginx di atas |

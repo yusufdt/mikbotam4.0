@@ -1466,32 +1466,114 @@ function sikider() {
 	echo $getdata;
 }
 
-function setwebhook($urlpath,$token) {
+if (!function_exists('mk_telegram_api')) {
 
-	$url = "https://api.telegram.org/bot".$token."/setWebhook";
+	/**
+	 * Kirim request ke Telegram Bot API dan kembalikan hasil yang mudah dicek.
+	 *
+	 * @param string $token
+	 * @param string $method
+	 * @param array  $params
+	 * @return array
+	 */
+	function mk_telegram_api($token, $method, $params = []) {
 
-	$ch = curl_init($url);
-	$post_data = [
-		"url" => $urlpath,
-	];
+		$token  = trim((string)$token);
+		$method = trim((string)$method);
+		$result = [
+			'ok'          => false,
+			'http_code'   => 0,
+			'response'    => null,
+			'description' => '',
+			'error_code'  => 0,
+			'curl_error'  => '',
+		];
 
-	curl_setopt($ch, CURLOPT_POSTFIELDS, $post_data);
-	$result = curl_exec($ch);
-	return $result;
+		if ($token === '' || $method === '') {
+			$result['description'] = 'Token bot atau method Telegram belum diisi.';
+
+			return $result;
+		}
+
+		$url = 'https://api.telegram.org/bot' . $token . '/' . $method;
+		$ch  = curl_init($url);
+
+		if ($ch === false) {
+			$result['description'] = 'Gagal menyiapkan koneksi cURL ke Telegram.';
+
+			return $result;
+		}
+
+		$options = [
+			CURLOPT_RETURNTRANSFER => true,
+			CURLOPT_TIMEOUT        => 20,
+			CURLOPT_CONNECTTIMEOUT => 10,
+			CURLOPT_SSL_VERIFYPEER => true,
+			CURLOPT_SSL_VERIFYHOST => 2,
+		];
+
+		if (empty($params)) {
+			$options[CURLOPT_HTTPGET] = true;
+		} else {
+			$options[CURLOPT_POST]       = true;
+			$options[CURLOPT_POSTFIELDS] = http_build_query($params);
+			$options[CURLOPT_HTTPHEADER] = ['Content-Type: application/x-www-form-urlencoded'];
+		}
+
+		curl_setopt_array($ch, $options);
+
+		$raw       = curl_exec($ch);
+		$httpCode  = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+		$curlErrno = curl_errno($ch);
+		$curlError = $curlErrno ? curl_error($ch) : '';
+
+		curl_close($ch);
+
+		$result['http_code']  = $httpCode;
+		$result['curl_error'] = $curlError;
+
+		if ($curlErrno) {
+			$result['description'] = 'Gagal menghubungi Telegram: ' . $curlError;
+
+			return $result;
+		}
+
+		$decoded = json_decode((string)$raw, true);
+
+		if (!is_array($decoded)) {
+			$result['description'] = 'Respons Telegram tidak valid (HTTP ' . $httpCode . ').';
+
+			return $result;
+		}
+
+		$result['response']    = $decoded;
+		$result['ok']          = !empty($decoded['ok']);
+		$result['description'] = isset($decoded['description']) ? (string)$decoded['description'] : '';
+		$result['error_code']  = isset($decoded['error_code']) ? (int)$decoded['error_code'] : $httpCode;
+
+		if (!$result['ok'] && $result['description'] === '') {
+			$result['description'] = 'Telegram menolak permintaan (HTTP ' . $httpCode . ').';
+		}
+
+		return $result;
+	}
+}
+
+function setwebhook($urlpath, $token) {
+
+	return mk_telegram_api($token, 'setWebhook', [
+		'url' => trim((string)$urlpath),
+	]);
 }
 
 function unssetwebhook($token) {
 
-	$url = file_get_contents("https://api.telegram.org/bot".$token."/setWebhook");
-
-	return $url;
+	return mk_telegram_api($token, 'deleteWebhook');
 }
 
 function getWebhookInfo($token) {
 
-	$url = file_get_contents("https://api.telegram.org/bot".$token."/getWebhookInfo");
-
-	return $url;
+	return mk_telegram_api($token, 'getWebhookInfo');
 }
 
 function info() {
