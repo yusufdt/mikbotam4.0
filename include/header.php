@@ -42,4 +42,5 @@
   <script src="../lib/datatables/buttons.print.min.js"></script>
   <script type="text/javascript" src="../lib/slick/slick.min.js"></script>
   <script src="../js/MikbotamDataTable.js"></script>
+  <script src="../js/mikbotam-export.js"></script>
 </head>

@@ -845,7 +845,44 @@ html[data-theme="light"] .mk-conn-box.is-error { background: rgba(225,29,72,.06)
   .btn, .mk-auth-shell, .mk-theme-toggle, .mk-theme-floating { transition: none !important; }
 }
 
+/* ---------- Tombol ekspor/cetak tabel ---------- */
+.dt-buttons { margin-bottom: 10px; }
+.dt-button.mk-export-btn {
+  display: inline-block;
+  border: 1px solid var(--mk-border);
+  border-radius: var(--mk-radius-sm);
+  background: var(--mk-surface-2);
+  color: var(--mk-text);
+  padding: 6px 10px;
+  margin: 0 6px 6px 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  box-shadow: none !important;
+}
+.dt-button.mk-export-btn:hover,
+.dt-button.mk-export-btn:focus {
+  border-color: var(--mk-accent);
+  color: var(--mk-accent);
+  background: var(--mk-surface-2);
+}
+html[data-theme="light"] .dt-button.mk-export-btn {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+html[data-theme="light"] .dt-button.mk-export-btn:hover,
+html[data-theme="light"] .dt-button.mk-export-btn:focus {
+  color: #0e7490;
+  border-color: #0e7490;
+}
+
 @media print {
-  .mk-theme-toggle, .mk-theme-floating { display: none !important; }
+  .mk-theme-toggle, .mk-theme-floating,
+  .mk-sidebar, .mk-topbar,
+  .dt-buttons, .dataTables_filter, .dataTables_length,
+  .dataTables_paginate, .dataTables_info { display: none !important; }
   html.mk-theme-anim body::after { display: none !important; }
+  body { background: #ffffff !important; color: #111111 !important; }
+  .card, .table-wrapper { border: 0 !important; box-shadow: none !important; }
 }
