@@ -65,11 +65,12 @@ if (!isset($_SESSION["Mikbotamuser"])) {
                       <option value="<?=$jengkol['name'];?>"><?php echo $jengkol['name']; ?></option>
                       <?php endforeach;?>
                                 </select>
-                <span id="mkTrafficStatus" class="badge badge-primary mg-t-5" style="font-size:11px;">Auto-refresh tiap 60 detik</span>
+                <span id="mkTrafficStatus" class="badge badge-primary mg-t-5" style="font-size:11px;">Auto-refresh tiap 5 detik</span>
             </div>
               <script type="text/javascript">
               var chart;
               var mkTrafficTimer = null;
+              var mkTrafficInterval = 5000;
 function requestDatta(interface) {
 
     if (interface.length == 0){
@@ -114,7 +115,7 @@ function refreshTraffic() {
 function jalankanAutoRefresh() {
     if (mkTrafficTimer) clearInterval(mkTrafficTimer);
     refreshTraffic();
-    mkTrafficTimer = setInterval(refreshTraffic, 60000);
+    mkTrafficTimer = setInterval(refreshTraffic, mkTrafficInterval);
 }
 
 $(document).ready(function() {
@@ -220,7 +221,7 @@ $(document).ready(function() {
                     /* Event load terjadi sebelum variabel chart selesai di-assign,
                        jadi hanya pasang timer di sini. */
                     if (mkTrafficTimer) clearInterval(mkTrafficTimer);
-                    mkTrafficTimer = setInterval(refreshTraffic, 60000);
+                    mkTrafficTimer = setInterval(refreshTraffic, mkTrafficInterval);
                 }
             }
         },
