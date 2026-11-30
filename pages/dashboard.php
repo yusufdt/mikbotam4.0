@@ -235,33 +235,6 @@ $(function () {
     </div>
   </div>
 
-  <div class="row row-sm mg-t-10">
-    <div class="col-lg-12">
-      <div class="card bd-primary">
-        <div class="card-header bg-primary tx-white d-flex align-items-center justify-content-between flex-wrap" style="gap:8px;">
-          <span><i class="fa fa-chart-line mr-2"></i> Monitoring Trafik</span>
-          <div class="d-flex align-items-center" style="gap:6px;">
-            <select id="mkDashInterface" class="form-control form-control-sm" style="width:auto;min-width:150px;font-size:12px;">
-              <option value="">Pilih interface</option>
-              <?php foreach ($interfaces as $i => $ifname): ?>
-              <option value="<?=htmlspecialchars($ifname, ENT_QUOTES, 'UTF-8');?>" <?= $i === 0 ? 'selected' : ''; ?>>
-                <?=htmlspecialchars($ifname, ENT_QUOTES, 'UTF-8');?>
-              </option>
-              <?php endforeach; ?>
-            </select>
-            <a href="./?Mikbotam=monitortraffic" class="btn btn-sm btn-light" title="Buka monitoring penuh">
-              <i class="fa fa-external-link mr-1"></i> Detail
-            </a>
-          </div>
-        </div>
-        <div class="card-body pd-sm-15">
-          <div id="mkDashTrafficChart" style="height:220px;min-width:200px;"></div>
-          <div id="mkDashTrafficStatus" class="mg-t-5" style="font-size:11px;color:var(--mk-muted);">Auto-refresh tiap 5 detik</div>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <div class="row row-sm">
     <div class="col-lg-8">
       <div class="card">
@@ -396,6 +369,33 @@ $(function () {
             <div class="mg-b-4"><i class="fa fa-calendar mr-1"></i> <?=date('d-m-Y');?></div>
             <div><i class="fa fa-pencil mr-1"></i> Write sector: <?=htmlspecialchars($sector . ' / ' . $setelahreboot, ENT_QUOTES, 'UTF-8');?></div>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row row-sm mg-t-10">
+    <div class="col-lg-12">
+      <div class="card bd-primary">
+        <div class="card-header bg-primary tx-white d-flex align-items-center justify-content-between flex-wrap" style="gap:8px;">
+          <span><i class="fa fa-chart-line mr-2"></i> Monitoring Trafik</span>
+          <div class="d-flex align-items-center" style="gap:6px;">
+            <select id="mkDashInterface" class="form-control form-control-sm" style="width:auto;min-width:150px;font-size:12px;">
+              <option value="">Pilih interface</option>
+              <?php foreach ($interfaces as $i => $ifname): ?>
+              <option value="<?=htmlspecialchars($ifname, ENT_QUOTES, 'UTF-8');?>" <?= $i === 0 ? 'selected' : ''; ?>>
+                <?=htmlspecialchars($ifname, ENT_QUOTES, 'UTF-8');?>
+              </option>
+              <?php endforeach; ?>
+            </select>
+            <a href="./?Mikbotam=monitortraffic" class="btn btn-sm btn-light" title="Buka monitoring penuh">
+              <i class="fa fa-external-link mr-1"></i> Detail
+            </a>
+          </div>
+        </div>
+        <div class="card-body pd-sm-15">
+          <div id="mkDashTrafficChart" style="height:220px;min-width:200px;"></div>
+          <div id="mkDashTrafficStatus" class="mg-t-5" style="font-size:11px;color:var(--mk-muted);">Auto-refresh tiap 5 detik</div>
         </div>
       </div>
     </div>
