@@ -71,31 +71,45 @@ if (!isset($_SESSION["Mikbotamuser"])) {
               var chart;
               var mkTrafficTimer = null;
               var mkTrafficInterval = 5000;
+              var namerouter = <?php echo json_encode($Name_router, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
 function requestDatta(interface) {
+    var status = document.getElementById('mkTrafficStatus');
 
-    if (interface.length == 0){
-
-    }else{
+    if (!interface) {
+        if (status) status.textContent = 'Pilih interface dulu';
+        return;
+    }
 
     $.ajax({
-        url: '../Graph/Graph.php?interface='+interface,
-        datatype: "json",
-        success: function(data) {
-            var midata = JSON.parse(data);
-            if( midata.length > 0 ) {
-                var TX=parseInt(midata[0].data);
-                var RX=parseInt(midata[1].data);
-                var x = (new Date()).getTime();
-                shift=chart.series[0].data.length > 19;
-                chart.series[0].addPoint([x, TX], true, shift);
-                chart.series[1].addPoint([x, RX], true, shift);
+        url: '../Graph/Graph.php?interface=' + encodeURIComponent(interface),
+        dataType: 'json',
+        cache: false,
+        success: function (data) {
+            var midata = typeof data === 'string' ? JSON.parse(data) : data;
+            var tx = midata && midata[0] && midata[0].data ? midata[0].data[0] : null;
+            var rx = midata && midata[1] && midata[1].data ? midata[1].data[0] : null;
+            var TX = parseInt(tx, 10);
+            var RX = parseInt(rx, 10);
+
+            if (isNaN(TX) || isNaN(RX)) {
+                if (status) status.textContent = 'Data router belum tersedia';
+                return;
+            }
+
+            var x = (new Date()).getTime();
+            var shift = chart.series[0].data.length > 19;
+            chart.series[0].addPoint([x, TX], true, shift);
+            chart.series[1].addPoint([x, RX], true, shift);
+
+            if (status) {
+                status.textContent = 'Diperbarui ' + new Date().toLocaleTimeString('id-ID');
             }
         },
-        error: function(XMLHttpRequest, textStatus, errorThrown) {
-            console.error("Status: " + textStatus + " request: " + XMLHttpRequest); console.error("Error: " + errorThrown);
+        error: function (xhr, textStatus) {
+            if (status) status.textContent = 'Gagal ambil data (' + textStatus + ')';
+            console.error('Graph.php gagal:', textStatus, xhr.status);
         }
     });
-    }
 }
 
 /* Auto-refresh grafik: satu timer untuk seluruh halaman, tidak dobel. */
@@ -105,11 +119,6 @@ function refreshTraffic() {
 
     requestDatta(pilihan.value);
     chart.setTitle({ text: namerouter });
-
-    var status = document.getElementById('mkTrafficStatus');
-    if (status) {
-        status.textContent = 'Diperbarui ' + new Date().toLocaleTimeString('id-ID');
-    }
 }
 
 function jalankanAutoRefresh() {
@@ -208,7 +217,6 @@ $(document).ready(function() {
         tooltip: { backgroundColor: '#111d31', borderColor: 'rgba(148,163,184,0.26)', style: { color: '#e8eef8' } },
         credits: { style: { color: '#64748b' } }
     });
-  var namerouter='<?=$Name_router;?>';
 
     chart = new Highcharts.Chart({
 
