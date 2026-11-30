@@ -65,9 +65,11 @@ if (!isset($_SESSION["Mikbotamuser"])) {
                       <option value="<?=$jengkol['name'];?>"><?php echo $jengkol['name']; ?></option>
                       <?php endforeach;?>
                                 </select>
+                <span id="mkTrafficStatus" class="badge badge-primary mg-t-5" style="font-size:11px;">Auto-refresh tiap 60 detik</span>
             </div>
               <script type="text/javascript">
               var chart;
+              var mkTrafficTimer = null;
 function requestDatta(interface) {
 
     if (interface.length == 0){
@@ -93,6 +95,26 @@ function requestDatta(interface) {
         }
     });
     }
+}
+
+/* Auto-refresh grafik: satu timer untuk seluruh halaman, tidak dobel. */
+function refreshTraffic() {
+    var pilihan = document.getElementById('interface');
+    if (!pilihan || typeof chart === 'undefined' || !chart) return;
+
+    requestDatta(pilihan.value);
+    chart.setTitle({ text: namerouter });
+
+    var status = document.getElementById('mkTrafficStatus');
+    if (status) {
+        status.textContent = 'Diperbarui ' + new Date().toLocaleTimeString('id-ID');
+    }
+}
+
+function jalankanAutoRefresh() {
+    if (mkTrafficTimer) clearInterval(mkTrafficTimer);
+    refreshTraffic();
+    mkTrafficTimer = setInterval(refreshTraffic, 60000);
 }
 
 $(document).ready(function() {
@@ -195,10 +217,10 @@ $(document).ready(function() {
             type: 'areaspline',
             events: {
                 load: function () {
-                    setInterval(function () {
-                        requestDatta(document.getElementById("interface").value);
-                        chart.setTitle({ text: namerouter });
-                    }, 60000);
+                    /* Event load terjadi sebelum variabel chart selesai di-assign,
+                       jadi hanya pasang timer di sini. */
+                    if (mkTrafficTimer) clearInterval(mkTrafficTimer);
+                    mkTrafficTimer = setInterval(refreshTraffic, 60000);
                 }
             }
         },
@@ -264,6 +286,10 @@ var _0xcd73=["\x79","\x62\x70\x73","\x6B\x62\x70\x73","\x4D\x62\x70\x73","\x47\x
             data: [],
         }]
     });
+
+    /* Saat interface diganti, data langsung diambil dan timer diulang. */
+    $('#interface').on('change', jalankanAutoRefresh);
+    refreshTraffic();
 });
 var _0xcfb0=["\x66\x61\x73\x74","\x66\x61\x64\x65\x49\x6E","\x2E\x2E\x2F\x47\x72\x61\x70\x68\x2F\x4C\x69\x76\x65\x70\x69\x6E\x67\x2E\x70\x68\x70","\x65\x72\x72\x6F\x72","\x3C\x63\x65\x6E\x74\x65\x72\x3E\x3C\x68\x31\x3E\x50\x6C\x75\x67\x69\x6E\x20\x6E\x6F\x74\x20\x6C\x6F\x61\x64\x65\x64\x3C\x2F\x68\x31\x3E\x3C\x62\x72\x3E\x44\x6F\x77\x6E\x6C\x6F\x61\x64\x20\x50\x6C\x75\x67\x69\x6E\x20\x66\x6F\x72\x20\x74\x6F\x6F\x6C\x20\x70\x69\x6E\x67\x20\x4C\x69\x76\x65\x20\x3C\x2F\x63\x65\x6E\x74\x65\x72\x3E","\x68\x74\x6D\x6C","\x23\x6C\x69\x76\x65","\x6C\x6F\x61\x64"];var timer;var auto_refresh=setInterval(function(){$(_0xcfb0[6])[_0xcfb0[7]](_0xcfb0[2],function(_0xda73x3,_0xda73x4,_0xda73x5){if(_0xda73x4== _0xcfb0[3]){$(_0xcfb0[6])[_0xcfb0[5]](_0xcfb0[4])}})[_0xcfb0[1]](_0xcfb0[0])},60000)
 </script>
