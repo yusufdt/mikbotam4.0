@@ -36,12 +36,21 @@
 		$memory = '-'; $fremem = '-'; $hdd = '-'; $frehdd = '-';
 		$mempersen = '-'; $hddpersen = '-'; $sehat = '-'; $kerusakan = '-';
 		$uptime = '-'; $sector = '-'; $setelahreboot = '-';
+		$interfaces = [];
 		$routerConnected = false;
 
 		if ($API->connect($mikrotik_ip, $mikrotik_username, $mikrotik_password, $mikrotik_port)) {
 			$routerConnected = true;
 			$IDENTITY      = $API->comm('/system/identity/getall');
 			$routername    = isset($IDENTITY['0']['name']) ? $IDENTITY['0']['name'] : '-';
+
+			// Daftar interface untuk widget monitoring trafik di dashboard.
+			$ifaceRows = $API->comm('/interface/getall');
+			if (is_array($ifaceRows)) {
+				foreach ($ifaceRows as $ifaceRow) {
+					if (!empty($ifaceRow['name'])) $interfaces[] = $ifaceRow['name'];
+				}
+			}
 			$health        = $API->comm("/system/health/print");
 			$dhealth       = isset($health['0']) ? $health['0'] : [];
 			$ARRAY         = $API->comm("/system/resource/print");
@@ -76,6 +85,7 @@
 ?>
 
 <script type="text/javascript" src="../lib/jquery.marquee/lib/jquery.marquee.min.js"></script>
+<script type="text/javascript" src="../lib/highchart/highcharts.js"></script>
 <script>
 $(document).ready(function () {
   if ($.fn.marquee) { $('#marquee1').marquee({ showSpeed: 850, scrollSpeed: 40 }); }
@@ -95,6 +105,109 @@ $(document).ready(function () {
   }
   refreshLive();
   setInterval(refreshLive, 60000);
+});
+</script>
+<script>
+/* Widget Monitoring Trafik ringkas di Dashboard (refresh tiap 5 detik). */
+$(function () {
+  var $status = $('#mkDashTrafficStatus');
+  var $select = $('#mkDashInterface');
+  var mkDashRouterName = <?=json_encode($routername, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);?>;
+  var timer = null;
+
+  if (!window.Highcharts || !$status.length || !$select.length) {
+    $status.text('Highcharts tidak termuat');
+    return;
+  }
+
+  function mkDashFormat(nilai) {
+    if (!nilai) return '0 bps';
+    var satuan = ['bps', 'kbps', 'Mbps', 'Gbps', 'Tbps'];
+    var i = parseInt(Math.floor(Math.log(nilai) / Math.log(1024)), 10);
+    if (i < 0 || i >= satuan.length) i = satuan.length - 1;
+    return parseFloat((nilai / Math.pow(1024, i)).toFixed(2)) + ' ' + satuan[i];
+  }
+
+  var chart = Highcharts.chart('mkDashTrafficChart', {
+    chart: {
+      type: 'areaspline',
+      animation: Highcharts.svg,
+      backgroundColor: 'transparent',
+      style: { fontFamily: 'Inter, sans-serif' }
+    },
+    title: { text: null },
+    subtitle: { text: null },
+    credits: { enabled: false },
+    legend: {
+      verticalAlign: 'bottom',
+      itemStyle: { color: '#94a6c0', fontSize: '11px', fontWeight: '500' }
+    },
+    xAxis: {
+      type: 'datetime',
+      tickPixelInterval: 90,
+      lineColor: 'rgba(148,163,184,.26)',
+      gridLineColor: 'rgba(148,163,184,.14)',
+      labels: { style: { color: '#94a6c0' } }
+    },
+    yAxis: {
+      title: { text: null },
+      gridLineColor: 'rgba(148,163,184,.14)',
+      labels: {
+        formatter: function () { return mkDashFormat(this.value); },
+        style: { color: '#94a6c0' }
+      }
+    },
+    tooltip: { shared: true, xDateFormat: '%H:%M:%S' },
+    plotOptions: { areaspline: { fillOpacity: 0.12, marker: { enabled: false } } },
+    series: [
+      { name: 'Tx', color: '#008080', data: [] },
+      { name: 'Rx', color: '#f86c6b', data: [] }
+    ]
+  });
+
+  function ambilTraffic() {
+    var iface = $select.val();
+    if (!iface) {
+      $status.text('Pilih interface dulu');
+      return;
+    }
+
+    $.ajax({
+      url: '../Graph/Graph.php?interface=' + encodeURIComponent(iface),
+      dataType: 'json',
+      cache: false,
+      success: function (data) {
+        var midata = typeof data === 'string' ? JSON.parse(data) : data;
+        var tx = midata && midata[0] && midata[0].data ? midata[0].data[0] : null;
+        var rx = midata && midata[1] && midata[1].data ? midata[1].data[0] : null;
+        var TX = parseInt(tx, 10);
+        var RX = parseInt(rx, 10);
+
+        if (isNaN(TX) || isNaN(RX)) {
+          $status.text('Data router belum tersedia');
+          return;
+        }
+
+        var x = (new Date()).getTime();
+        var shift = chart.series[0].data.length > 19;
+        chart.series[0].addPoint([x, TX], true, shift);
+        chart.series[1].addPoint([x, RX], true, shift);
+        $status.text(mkDashRouterName + ' · Diperbarui ' + new Date().toLocaleTimeString('id-ID'));
+      },
+      error: function (xhr, textStatus) {
+        $status.text('Gagal ambil data (' + textStatus + ')');
+      }
+    });
+  }
+
+  function jalankanTraffic() {
+    if (timer) clearInterval(timer);
+    ambilTraffic();
+    timer = setInterval(ambilTraffic, 5000);
+  }
+
+  $select.on('change', jalankanTraffic);
+  jalankanTraffic();
 });
 </script>
 
@@ -119,6 +232,33 @@ $(document).ready(function () {
       <div class="mk-stat-label">User Baru</div>
       <div class="mk-stat-value">+<?=countuser();?> <span style="font-size:13px;">user</span></div>
       <div class="mk-stat-foot"><i class="fa fa-user-plus mr-1"></i> Pendaftaran bulan ini</div>
+    </div>
+  </div>
+
+  <div class="row row-sm mg-t-10">
+    <div class="col-lg-12">
+      <div class="card bd-primary">
+        <div class="card-header bg-primary tx-white d-flex align-items-center justify-content-between flex-wrap" style="gap:8px;">
+          <span><i class="fa fa-chart-line mr-2"></i> Monitoring Trafik</span>
+          <div class="d-flex align-items-center" style="gap:6px;">
+            <select id="mkDashInterface" class="form-control form-control-sm" style="width:auto;min-width:150px;font-size:12px;">
+              <option value="">Pilih interface</option>
+              <?php foreach ($interfaces as $i => $ifname): ?>
+              <option value="<?=htmlspecialchars($ifname, ENT_QUOTES, 'UTF-8');?>" <?= $i === 0 ? 'selected' : ''; ?>>
+                <?=htmlspecialchars($ifname, ENT_QUOTES, 'UTF-8');?>
+              </option>
+              <?php endforeach; ?>
+            </select>
+            <a href="./?Mikbotam=monitortraffic" class="btn btn-sm btn-light" title="Buka monitoring penuh">
+              <i class="fa fa-external-link mr-1"></i> Detail
+            </a>
+          </div>
+        </div>
+        <div class="card-body pd-sm-15">
+          <div id="mkDashTrafficChart" style="height:220px;min-width:200px;"></div>
+          <div id="mkDashTrafficStatus" class="mg-t-5" style="font-size:11px;color:var(--mk-muted);">Auto-refresh tiap 5 detik</div>
+        </div>
+      </div>
     </div>
   </div>
 
