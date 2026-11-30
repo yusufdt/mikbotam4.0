@@ -28,7 +28,8 @@ if (!isset($_SESSION["Mikbotamuser"])) {
 
 	if (isset($_GET['id']) && !empty($_GET['id']) && isset($_GET['profile']) && !empty($_GET['profile'])) {
 		include('../config/system.conn.php');
-		$id = $_GET['id'];
+		$id        = $_GET['id'];
+		$thismonth = isset($_POST['month']) ? $_POST['month'] : '';
 		if ($_GET['profile'] == 'no') {
 			if (isset($_POST['month'])) {
 		
@@ -46,6 +47,9 @@ if (!isset($_SESSION["Mikbotamuser"])) {
 				$datavoucher = sethistoryid($id);
 			}
 
+			$datavoucher = is_array($datavoucher) ? $datavoucher : [];
+			$idLaporan   = !empty($datavoucher[0]['id_user']) ? $datavoucher[0]['id_user'] : $id;
+
 			include '../include/header.php';
 
 
@@ -58,7 +62,7 @@ if (!isset($_SESSION["Mikbotamuser"])) {
 
 					<div class="card bd-primary">
 						<div class="card-header card-header-default bg-primary justify-content-between">
-							<h6 class="mg-b-0 tx-14 tx-white tx-normal"><i class="fa fa-gear"></i> Export Report ID <?= $datavoucher[0]['id_user'];
+							<h6 class="mg-b-0 tx-14 tx-white tx-normal"><i class="fa fa-gear"></i> Export Report ID <?= htmlspecialchars($idLaporan, ENT_QUOTES, 'UTF-8');
 								?> &nbsp; | &nbsp;&nbsp;<i onclick="Reload();" class="fa fa-refresh pointer " title="Reload data"></i></h6>
 							<div class="card-option tx-24">	
 							   <a href="../?Mikbotam=Dashboard" type="button" class="btn btn-info lh-3 ">Dashboard</a>
@@ -66,9 +70,6 @@ if (!isset($_SESSION["Mikbotamuser"])) {
 							</div>
 							<!-- card-option -->
 						</div>
-						<?php 	echo $startdate;
-						echo $enddate;
-						?>
 
 						<div class="card-body pd-sm-15">
 							<form method="post" action="">
@@ -173,6 +174,7 @@ if (!isset($_SESSION["Mikbotamuser"])) {
 									</thead>
 									<tfoot>
 										<tr>
+											<th></th>
 											<th></th>
 											<th></th>
 											<th></th>
